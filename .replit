@@ -1,5 +1,9 @@
 run = "bash start.sh"
+modules = ["bash", "nix"]
 
 [[ports]]
 localPort = 25565
 externalPort = 80
+
+[nix]
+channel = "stable-25_05"
