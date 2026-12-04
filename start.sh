@@ -24,28 +24,24 @@ java -version
 
 download_papermc() {
   local project="$1" version="$2" output="$3"
-  local builds_json build url
-  builds_json="$(curl -fsSL "https://api.papermc.io/v2/projects/$project/versions/$version/builds")"
-  if [ "$PAPER_BUILD" = "latest" ] && [ "$project" = "paper" ]; then
-    build="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1]["build"])')"
-  elif [ "$project" = "velocity" ]; then
-    build="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1]["build"])')"
-  else
-    build="$PAPER_BUILD"
-  fi
-  url="https://api.papermc.io/v2/projects/$project/versions/$version/builds/$build/downloads/"
+  local builds_json build name
   if [ "$project" = "paper" ]; then
-    local name
-    name="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1]["downloads"]["application"]["name"])')"
-    curl -fL "$url$name" -o "$output"
+    builds_json="$(curl -fsSL "https://api.papermc.io/v2/projects/paper/versions/$version/builds")"
+    if [ "$PAPER_BUILD" = "latest" ]; then
+      build="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1]["build"])')"
+    else
+      build="$PAPER_BUILD"
+    fi
+    name="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x for x in d["builds"] if x["build"] == int(sys.argv[1]))["downloads"]["application"]["name"])' "$build")"
+    curl -fL "https://api.papermc.io/v2/projects/paper/versions/$version/builds/$build/downloads/$name" -o "$output"
   else
-    local vjson vbuild vname
+    local vjson vversion
     vjson="$(curl -fsSL https://api.papermc.io/v2/projects/velocity)"
-    vbuild="$(printf '%s' "$vjson" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["versions"][-1])')"
-    builds_json="$(curl -fsSL "https://api.papermc.io/v2/projects/velocity/versions/$vbuild/builds")"
+    vversion="$(printf '%s' "$vjson" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["versions"][-1])')"
+    builds_json="$(curl -fsSL "https://api.papermc.io/v2/projects/velocity/versions/$vversion/builds")"
     build="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1]["build"])')"
-    vname="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1]["downloads"]["velocity"]["name"])')"
-    curl -fL "https://api.papermc.io/v2/projects/velocity/versions/$vbuild/builds/$build/downloads/$vname" -o "$output"
+    name="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1]["downloads"]["velocity"]["name"])')"
+    curl -fL "https://api.papermc.io/v2/projects/velocity/versions/$vversion/builds/$build/downloads/$name" -o "$output"
   fi
 }
 
