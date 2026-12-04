@@ -7,6 +7,7 @@ PAPER_DIR="$RUNTIME/paper"
 VELOCITY_DIR="$RUNTIME/velocity"
 PAPER_VERSION="${PAPER_VERSION:-1.21.4}"
 PAPER_BUILD="${PAPER_BUILD:-latest}"
+VELOCITY_VERSION="${VELOCITY_VERSION:-3.4.0}"
 JAVA_OPTS_PAPER="${JAVA_OPTS_PAPER:--Xms256M -Xmx1200M}"
 JAVA_OPTS_VELOCITY="${JAVA_OPTS_VELOCITY:--Xms128M -Xmx512M}"
 
@@ -60,8 +61,8 @@ if [ ! -s "$PAPER_DIR/paper.jar" ]; then
 fi
 
 if [ ! -s "$VELOCITY_DIR/velocity.jar" ]; then
-  echo "Downloading latest Velocity..."
-  download_papermc velocity latest "$VELOCITY_DIR/velocity.jar"
+  echo "Downloading Velocity $VELOCITY_VERSION..."
+  download_papermc velocity "$VELOCITY_VERSION" "$VELOCITY_DIR/velocity.jar"
 fi
 
 download_latest_github_asset() {
