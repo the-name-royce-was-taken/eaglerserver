@@ -1,0 +1,9 @@
+runtime/
+*.log
+*.pid
+*.jar
+*.sqlite
+*.db
+*.pem
+*.key
+eula.txt
