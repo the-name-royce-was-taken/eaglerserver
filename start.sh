@@ -24,27 +24,36 @@ java -version
 
 download_papermc() {
   local project="$1" version="$2" output="$3"
-  local builds_json build name
-  if [ "$project" = "paper" ]; then
-    builds_json="$(curl -fsSL "https://api.papermc.io/v2/projects/paper/versions/$version/builds")"
-    if [ "$PAPER_BUILD" = "latest" ]; then
-      build="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1]["build"])')"
-    else
-      build="$PAPER_BUILD"
-    fi
-    name="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x for x in d["builds"] if x["build"] == int(sys.argv[1]))["downloads"]["application"]["name"])' "$build")"
-    curl -fL "https://api.papermc.io/v2/projects/paper/versions/$version/builds/$build/downloads/$name" -o "$output"
-  else
-    local vjson vversion
-    vjson="$(curl -fsSL https://api.papermc.io/v2/projects/velocity)"
-    vversion="$(printf '%s' "$vjson" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["versions"][-1])')"
-    builds_json="$(curl -fsSL "https://api.papermc.io/v2/projects/velocity/versions/$vversion/builds")"
-    build="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1]["build"])')"
-    name="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1]["downloads"]["velocity"]["name"])')"
-    curl -fL "https://api.papermc.io/v2/projects/velocity/versions/$vversion/builds/$build/downloads/$name" -o "$output"
-  fi
-}
+  local api="https://fill.papermc.io/v3"
+  local user_agent="eaglerserver-replit/1.0 (https://github.com/the-name-royce-was-taken/eaglerserver)"
+  local builds_json build_url
 
+  if [ "$project" = "paper" ]; then
+    if [ "$PAPER_BUILD" = "latest" ]; then
+      echo "Looking up latest stable Paper $version build..."
+      builds_json="$(curl -fsSL -H "User-Agent: $user_agent" "$api/projects/paper/versions/$version/builds?channel=STABLE&limit=1")"
+      build_url="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0]["downloads"]["server:default"]["url"] if d else "")')"
+    else
+      echo "Looking up Paper $version build $PAPER_BUILD..."
+      builds_json="$(curl -fsSL -H "User-Agent: $user_agent" "$api/projects/paper/versions/$version/builds/$PAPER_BUILD")"
+      build_url="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["downloads"]["server:default"]["url"])')"
+    fi
+  else
+    local project_json velocity_version
+    project_json="$(curl -fsSL -H "User-Agent: $user_agent" "$api/projects/velocity")"
+    velocity_version="$(printf '%s' "$project_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); groups=d["versions"]; print(next(iter(groups.values()))[0])')"
+    echo "Looking up latest stable Velocity build ($velocity_version)..."
+    builds_json="$(curl -fsSL -H "User-Agent: $user_agent" "$api/projects/velocity/versions/$velocity_version/builds?channel=STABLE&limit=1")"
+    build_url="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0]["downloads"]["server:default"]["url"] if d else "")')"
+  fi
+
+  if [ -z "$build_url" ] || [ "$build_url" = "None" ]; then
+    echo "No stable $project build was found for version $version." >&2
+    exit 1
+  fi
+
+  curl -fL -H "User-Agent: $user_agent" "$build_url" -o "$output"
+}
 if [ ! -s "$PAPER_DIR/paper.jar" ]; then
   echo "Downloading Paper $PAPER_VERSION..."
   download_papermc paper "$PAPER_VERSION" "$PAPER_DIR/paper.jar"
