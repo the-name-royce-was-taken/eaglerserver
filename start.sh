@@ -40,10 +40,9 @@ download_papermc() {
       build_url="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["downloads"]["server:default"]["url"])')"
     fi
   else
-    local project_json velocity_version
-    project_json="$(curl -fsSL -H "User-Agent: $user_agent" "$api/projects/velocity")"
-    velocity_version="$(printf '%s' "$project_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); groups=d["versions"]; print(next(iter(groups.values()))[0])')"
-    echo "Looking up latest stable Velocity build ($velocity_version)..."
+    local velocity_version
+    velocity_version="$VELOCITY_VERSION"
+    echo "Looking up stable Velocity $velocity_version build..."
     builds_json="$(curl -fsSL -H "User-Agent: $user_agent" "$api/projects/velocity/versions/$velocity_version/builds?channel=STABLE&limit=1")"
     build_url="$(printf '%s' "$builds_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0]["downloads"]["server:default"]["url"] if d else "")')"
   fi
