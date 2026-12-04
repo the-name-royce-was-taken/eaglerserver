@@ -1,0 +1,5 @@
+run = "bash start.sh"
+
+[[ports]]
+localPort = 25565
+externalPort = 80
